@@ -2,6 +2,7 @@
 <html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FOTMOB CLASSIC | فوتموب کلاسیک</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&family=Lalezar&family=Oswald:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f6f5;--card:#fff;--tx:#111;--mu:#6b7770;--g:#00985f;--ln:#e3e8e5;--live:#e5383b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0b0f0d;--card:#151b18;--tx:#eef2f0;--mu:#8fa098;--ln:#232c27}}
@@ -162,12 +163,12 @@ const day=iso=>dk.format(new Date(iso));
 const ST=['زمان‌بندی‌شده','زنده','نیمه اول','بین دو نیمه','نیمه دوم','وقت اضافه','ضربات پنالتی','پایان‌یافته','لغوشده','به تعویق افتاده'],LIVE=[1,2,3,4,5,6].map(i=>ST[i]),FIN='پایان‌یافته';
 const EV=['گل','پاس گل','تعویض','کارت زرد','کارت قرمز','پنالتی','گل به خودی'],EI={'گل':'⚽','پاس گل':'👟','تعویض':'🔁','کارت زرد':'🟨','کارت قرمز':'🟥','پنالتی':'🎯','گل به خودی':'🥅'};
 const SK=[['poss','مالکیت توپ'],['shots','شوت‌ها'],['sot','شوت در چارچوب'],['corners','کرنر'],['fouls','خطا'],['off','آفساید'],['yc','کارت زرد'],['rc','کارت قرمز'],['passes','تعداد پاس'],['pacc','دقت پاس']];
-let S={teams:[],comps:[],players:[],matches:[],reviews:[],set:{from:'',to:''},log:[]},DB=null,mode='local',R={f:'today',q:'',tab:'ov',at:'matches'};
+let S={teams:[],comps:[],players:[],matches:[],reviews:[],set:{from:'',to:''},log:[]},mode='local',R={f:'today',q:'',tab:'ov',at:'matches'};
 const uid=()=>Math.random().toString(36).slice(2,9),T=id=>S.teams.find(t=>t.id==id)||{name:'؟',logo:'?'},C=id=>S.comps.find(c=>c.id==id)||{name:'—'};
 const adm=()=>sessionStorage.getItem('adm')=='1';
-async function persist(note){if(note){S.log.unshift(toJ(new Date().toISOString())+' — '+note);S.log=S.log.slice(0,50)}localStorage.setItem('fc',JSON.stringify(S));if(DB){try{await DB.doc('app/state').set({json:JSON.stringify(S)})}catch(e){mode='local';alert('ذخیره روی سرور ناموفق بود؛ فقط محلی ذخیره شد.')}}render()}
+async function persist(note){if(note){S.log.unshift(toJ(new Date().toISOString())+' — '+note);S.log=S.log.slice(0,50)}localStorage.setItem('fc',JSON.stringify(S));render()}
 try{S={...S,...JSON.parse(localStorage.getItem('fc')||'{}')}}catch(e){}
-// Offline/local mode only. No external database or API connection.
+render();
 const EM=t=>`<div class="empty"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="currentColor"/></svg><div>${t}</div></div>`;
 const lg=t=>`<span class="lg">${E(t.logo||t.name[0])}</span>`;
 function live(m){return LIVE.includes(m.status)}
@@ -199,10 +200,10 @@ leagues(){return S.comps.filter(c=>c.status!='inactive').map(c=>`<div class="car
 teams(){return S.teams.map(t=>`<div class="card li" data-go="t-${t.id}">${lg(t)}<span style="flex:1">${E(t.name)}<br><span class="mu">${E(t.country||'')} ${E(t.city||'')}</span></span></div>`).join('')||EM('تیمی ثبت نشده است')},
 team(id){const t=S.teams.find(x=>x.id==id);if(!t)return'';const fv=JSON.parse(localStorage.getItem('fav')||'[]'),on=fv.includes(id),ms=S.matches.filter(m=>m.home==id||m.away==id).sort((a,b)=>a.start>b.start?1:-1);return`<div class="hero" style="text-align:center"><div style="font-size:60px;line-height:1.1">${E(t.logo||t.name[0])}</div><h2 style="margin:4px 0 0;font-size:26px">${E(t.name)}</h2><div style="opacity:.85;font-size:12px">${E(t.country||'')} ${E(t.city||'')}</div></div><div class="card">${[['کشور',t.country],['شهر',t.city],['ورزشگاه',t.stadium],['سرمربی',t.coach]].map(([k,v])=>`<div class="li"><span class="mu">${k}</span>${E(v||'—')}</div>`).join('')}<button data-fav="${id}">${on?'★ حذف از محبوب‌ها':'☆ افزودن به محبوب‌ها'}</button></div><h3>بازیکنان</h3><div class="card">${S.players.filter(p=>p.team==id).map(p=>`<div class="li"><span>${E(p.num||'')} ${E(p.name)}</span><span class="mu">${E(p.pos||'')} · ${E(p.nat||'')} · ${E(p.height||'')}cm ${E(p.birth||'')}</span></div>`).join('')||'<span class="mu">بازیکنی ثبت نشده</span>'}</div><h3>مسابقات</h3><div class="card">${ms.map(mrow2).join('')||'<span class="mu">—</span>'}</div>`},
 news(){const L=S.reviews.filter(r=>r.pub!='draft').sort((a,b)=>a.at<b.at?1:-1);return L.map(rv).join('')||EM('خبری منتشر نشده است')},
-me(){const p=JSON.parse(localStorage.getItem('prof')||'{}');return`<div class="card"><div class="ph">${E(p.av||'👤')}</div><label>نام نمایشی</label><input id="pn" value="${E(p.name||'')}"><label>شناسه کاربری</label><input id="pu" value="${E(p.id||'')}" dir="ltr"><label>آواتار (یک ایموجی)</label><input id="pa" value="${E(p.av||'')}" maxlength="4"><button data-act="saveprof">ذخیره پروفایل</button><button class="s" data-act="clearprof">خروج و پاک‌کردن اطلاعات حساب</button><p class="mu">استفاده از برنامه بدون ثبت‌نام آزاد است. پروفایل روی همین دستگاه ذخیره می‌شود${DB?' و روی سرور هم نگهداری می‌شود':''}.</p></div><div class="card"><button class="s" data-go="admin">🔐 ورود به پنل مدیریت</button></div>`}};
+me(){const p=JSON.parse(localStorage.getItem('prof')||'{}');return`<div class="card"><div class="ph">${E(p.av||'👤')}</div><label>نام نمایشی</label><input id="pn" value="${E(p.name||'')}"><label>شناسه کاربری</label><input id="pu" value="${E(p.id||'')}" dir="ltr"><label>آواتار (یک ایموجی)</label><input id="pa" value="${E(p.av||'')}" maxlength="4"><button data-act="saveprof">ذخیره پروفایل</button><button class="s" data-act="clearprof">خروج و پاک‌کردن اطلاعات حساب</button><p class="mu">استفاده از برنامه بدون ثبت‌نام آزاد است. پروفایل روی همین دستگاه ذخیره می‌شود.</p></div><div class="card"><button class="s" data-go="admin">🔐 ورود به پنل مدیریت</button></div>`}};
 function rv(r){const m=S.matches.find(x=>x.id==r.match);return`<div class="card">${r.img?`<div class="ph">${E(r.img)}</div>`:''}<b>${E(r.title)}</b><p style="white-space:pre-wrap;line-height:1.9">${E(r.body)}</p><div class="mu">✍️ ${E(r.author||'—')} · ${E(r.source||'')} · ${FD(toJ(r.at))}${m?' · '+E(T(m.home).name+' - '+T(m.away).name):''}</div></div>`}
 /* admin */
-const TIME_PRESETS=['12:00','13:00','14:00','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00','21:30','22:00','22:30','23:00'];
+const TIME_PRESETS=Array.from({length:23},(_,i)=>{const mins=12*60+i*30;return String(Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')});
 const F={matches:[['comp','رقابت','sel:comps'],['home','میزبان','sel:teams'],['away','میهمان','sel:teams'],['start','زمان شروع (شمسی) مثال: ۱۴۰۵/۰۳/۱۰ ۲۰:۳۰','date'],['status','وضعیت','st'],['hs','گل میزبان','n'],['as','گل میهمان','n'],['venue','ورزشگاه'],['ref','داور'],['fmh','سیستم میزبان'],['coh','سرمربی میزبان'],['luh','ترکیب میزبان: هر خط «نام|پست|شماره»؛ بعد از اصلی‌ها یک خط --- و ذخیره‌ها','ta'],['fma','سیستم میهمان'],['coa','سرمربی میهمان'],['lua','ترکیب میهمان (همان قالب)','ta'],...SK.map(([k,l])=>['s_'+k,l+' (میزبان-میهمان مثل 55-45)']),['evs','رویدادها: هر خط «دقیقه,نوع,h یا a,بازیکن» نوع: '+EV.join('/'),'ta']],
 teams:[['name','نام تیم'],['logo','لوگو (ایموجی/حرف)'],['country','کشور'],['city','شهر'],['stadium','ورزشگاه'],['coach','سرمربی']],
 players:[['name','نام و نام خانوادگی'],['team','باشگاه','sel:teams'],['pos','پست'],['num','شماره'],['nat','ملیت'],['birth','تاریخ تولد'],['height','قد'],['weight','وزن'],['hist','سابقه باشگاهی','ta']],
@@ -251,5 +252,4 @@ if(a=='saveprof'){const p={name:$('#pn').value,id:$('#pu').value,av:$('#pa').val
 if(a=='clearprof'){localStorage.removeItem('prof');render()}}});
 document.addEventListener('change',e=>{if(e.target.id=='kickPreset'){const w=$('#customTimeWrap');if(w)w.style.display=e.target.value=='custom'?'block':'none'}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){R.q=e.target.value;render()}});
-render();
 </script></body></html>
