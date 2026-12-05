@@ -178,7 +178,7 @@ const uid=()=>Math.random().toString(36).slice(2,9),T=id=>S.teams.find(t=>t.id==
 const adm=()=>sessionStorage.getItem('adm')=='1';
 async function persist(note){if(note){S.log.unshift(toJ(new Date().toISOString())+' — '+note);S.log=S.log.slice(0,50)}localStorage.setItem('fc',JSON.stringify(S));if(DB){try{await DB.doc('app/state').set({json:JSON.stringify(S)})}catch(e){mode='local';alert('ذخیره روی سرور ناموفق بود؛ فقط محلی ذخیره شد.')}}render()}
 try{S={...S,...JSON.parse(localStorage.getItem('fc')||'{}')}}catch(e){}
-(async()=>{try{const c=await claude.use('db');if(c){DB=c;mode='sync';c.doc('app/state').onSnapshot(s=>{if(s.exists){try{S={...S,...JSON.parse(s.data().json)};render()}catch(e){}}},()=>{})}}catch(e){}render()})();
+
 const EM=t=>`<div class="empty"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="currentColor"/></svg><div>${t}</div></div>`;
 const lg=t=>`<span class="lg">${E(t.logo||t.name[0])}</span>`;
 function live(m){return LIVE.includes(m.status)}
@@ -262,4 +262,8 @@ if(a=='saveprof'){const p={name:$('#pn').value,id:$('#pu').value,av:$('#pa').val
 if(a=='clearprof'){localStorage.removeItem('prof');render()}}});
 document.addEventListener('change',e=>{if(e.target.id=='kickPreset'){const w=$('#customTimeWrap');if(w)w.style.display=e.target.value=='custom'?'block':'none'}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){R.q=e.target.value;render()}});
+
+// Start database sync only after all page renderers are initialized.
+// Some SDKs invoke onSnapshot immediately; starting earlier hits the TDZ for `pages`.
+(async()=>{try{const c=await claude.use('db');if(c){DB=c;mode='sync';c.doc('app/state').onSnapshot(s=>{if(s.exists){try{S={...S,...JSON.parse(s.data().json)};render()}catch(e){console.error('State parsing failed',e)} }else{render()}},err=>{console.error('Database subscription failed',err);mode='local';render()})}}catch(e){console.error('Database initialization failed',e);mode='local'}render()})();
 </script></body></html>
