@@ -329,6 +329,27 @@ table:not(.standings){max-width:100%}
  .hls{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hl{min-width:0;overflow-wrap:anywhere}
 }
+
+/* Fix RTL score orientation: home team is on the right, so its score must be on the right too. */
+.sc{direction:rtl!important;unicode-bidi:isolate}
+/* Metrica simplified for younger and first-time users */
+.metric-intro{display:flex;flex-direction:column;gap:3px;padding:13px 15px;margin:8px 0;border:1px solid var(--ln);border-radius:14px;background:var(--card2);font-size:13px}
+.metric-intro b{color:var(--g);font-size:15px}
+.metric-intro span,.metric-factor small,.metric-note p{color:var(--mu);font-size:12px;line-height:1.8}
+.metric-card{padding:14px;margin-bottom:12px}
+.metric-team{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid var(--ln)}
+.metric-team>b{display:flex;align-items:center;gap:8px;min-width:0}
+.metric-grade{display:flex;align-items:center;gap:7px;flex:none}
+.metric-grade small{font-size:11px;color:var(--mu)}
+.metric-coach{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;font-size:12px;color:var(--mu)}
+.metric-heading{font-size:15px!important;margin:8px 0!important}
+.metric-factor{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--ln)}
+.metric-factor>div{display:flex;flex-direction:column;gap:2px;min-width:0}
+.metric-factor b{font-size:13px}
+.metric-factor small{display:block;font-size:11px}
+.metric-factor strong{font-family:var(--num);font-size:14px;direction:ltr;unicode-bidi:isolate;white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--card2)}
+.metric-factor .positive{color:#079b62}.metric-factor .negative{color:var(--live)}.metric-factor .neutral{color:var(--mu)}
+.metric-note{font-size:12px;line-height:1.9}.metric-note b{color:var(--g)}.metric-note p{margin:5px 0}
 </style></head><body>
 <header><div class="logo"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#00985f" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="#0b0f0d"/><path d="M16 9V3M21 12.6l5.6-2M19.1 18.5l3.4 4.8M12.9 18.5l-3.4 4.8M11 12.6l-5.6-2" stroke="#0b0f0d" stroke-width="1.6" fill="none"/></svg></div><b>FOTMOB <span>CLASSIC</span></b><span class="mu" style="margin-right:auto;color:#9ab">فوتموب کلاسیک</span><button id="th" aria-label="theme">◐</button></header>
 <main id="app"></main><div id="modal"></div>
@@ -406,7 +427,28 @@ function hl(){const R=rows();if(!R.length)return'';const L=S.matches.filter(m=>M
 return`<div class="hls"><div class="hl" data-go="t-${bt.t}"><small>★ بهترین تیم هفته ${FD(W)}</small>${lg(T(bt.t))}<b>${E(T(bt.t).name)}</b>${mx(bt.tm)}<small>${E(C(cp).name)}${live}</small></div><div class="hl blue" data-go="m-${bc.m.id}"><small>★ بهترین مربی هفته ${FD(W)}</small>${lg(tc)}<b>${E(tc.coach||'مربی '+tc.name)}</b><span style="font-size:11px;opacity:.85">${E(tc.name)}</span>${mx(bc.co)}</div></div>`}
 const nh=()=>{const r=S.reviews.filter(x=>x.pub!='draft').sort((a,b)=>a.at<b.at?1:-1)[0];if(!r)return'';const im=r.img&&r.img.startsWith('data:image/');return`<div class="nh" data-go="news" ${im?`style="background-image:linear-gradient(#0000 30%,#000d),url('${r.img}')"`:''}><small>آخرین خبر</small><b>${E(r.title)}</b><span>${E(r.source||r.author||'')}</span></div>`};
 const mxh=m=>{const z=MX[m.id];return z?`<div class="mxr"><div>${mx(z.h.tm)}</div><div style="opacity:.8">Metrica</div><div>${mx(z.a.tm)}</div></div>`:''};
-function mxBox(m){const z=MX[m.id];if(!z)return'<div class="card mu">نمره‌ی Metrica بعد از ثبت نتیجه‌ی نهایی (وضعیت «پایان‌یافته») خودکار محاسبه می‌شود.</div>';return`<div class="mu" style="margin:4px 4px 8px">متریکا هفته ${FD(z.w)}</div>`+['h','a'].map(s=>{const k=z[s],t=T(s=='h'?m.home:m.away);return`<div class="card"><div class="li"><b style="display:flex;gap:8px;align-items:center">${lg(t)}${E(t.name)}</b>${mx(k.tm)}</div><div class="li"><span class="mu">مربی: ${E(t.coach||'—')}</span>${mx(k.co)}</div>${k.P.map(([n,v],i)=>`<div class="pr"><span>${n}</span>${i?`<div class="pb"><i class="${v<0?'ng':'ps'}" style="width:${Math.min(Math.abs(v)/1.2*50,50)}%;${v<0?'right':'left'}:50%"></i></div>`:'<div></div>'}<b>${i&&v>0?'+':''}${FD(v.toFixed(2))}</b></div>`).join('')}</div>`}).join('')+'<div class="card mu" style="font-size:11px">Metrica نمره‌ی خودکار بین ۴.۰۰ تا ۱۰.۰۰ است و از نتیجه، اختلاف گل، گل‌زنی و دفاع، کلین‌شیت، جایگاه در جدول و قدرت حریف، فرم اخیر و خانه/خارج حساب می‌شود. نمره‌ی مربی بر اساس نمره‌ی تیم، غلبه بر انتظار و روند نتایج است.</div>'}
+function mxBox(m){
+ const z=MX[m.id];
+ if(!z)return'<div class="card mu">بعد از ثبت نتیجه و انتخاب وضعیت «پایان‌یافته»، نمره‌ها به‌صورت خودکار محاسبه می‌شوند.</div>';
+ const explain={
+  "پایه نتیجه":["نتیجه بازی","برد، مساوی یا باخت روی نمره اثر می‌گذارد."],
+  "تفاضل گل":["اختلاف گل‌ها","هرچه اختلاف گل به سود تیم بیشتر باشد، اثر مثبت‌تری دارد."],
+  "گل زده":["گل‌های زده‌شده","تعداد گل‌هایی که تیم وارد دروازه حریف کرده است."],
+  "گل خورده":["گل‌های دریافتی","گل‌های کمترِ دریافتی به بهتر شدن نمره کمک می‌کند."],
+  "کلین‌شیت":["دروازه بسته","اگر تیم هیچ گلی دریافت نکند، امتیاز مثبت می‌گیرد."],
+  "قدرت حریف":["قدرت تیم مقابل","نتیجه گرفتن مقابل تیم قوی‌تر ارزش بیشتری دارد."],
+  "فرم پیش از هفته":["نتایج بازی‌های قبلی","عملکرد تیم در مسابقه‌های قبلی هم در نمره اثر دارد."],
+  "آمار فنی":["عملکرد داخل زمین","مالکیت توپ، شوت، شوت در چارچوب، پاس و خطاها بررسی می‌شوند."]
+ };
+ const signed=v=>(v>0?'+':'')+FD(v.toFixed(2));
+ return'<div class="metric-intro"><b>راهنمای ساده متریکا</b><span>نمره تیم و مربی از ۴ تا ۱۰ است؛ هرچه عدد بالاتر باشد، عملکرد بهتر بوده است.</span></div><div class="mu" style="margin:4px 4px 8px">گزارش هفته '+FD(z.w)+'</div>'+['h','a'].map(side=>{
+  const k=z[side],t=T(side=='h'?m.home:m.away);
+  return'<div class="card metric-card"><div class="metric-team"><b>'+lg(t)+E(t.name)+'</b><span class="metric-grade">'+mx(k.tm)+'<small>نمره تیم</small></span></div><div class="metric-coach"><span>نمره مربی · '+E(t.coach||'ثبت نشده')+'</span>'+mx(k.co)+'</div><h3 class="metric-heading">چرا این نمره را گرفت؟</h3>'+k.P.map(([key,v])=>{
+   const item=explain[key]||[key,'این عامل در محاسبه نمره اثر داشته است.'];
+   return'<div class="metric-factor"><div><b>'+item[0]+'</b><small>'+item[1]+'</small></div><strong class="'+(v>0?'positive':v<0?'negative':'neutral')+'">'+signed(v)+'</strong></div>';
+  }).join('')+'</div>';
+ }).join('')+'<div class="card metric-note"><b>این عددهای مثبت و منفی یعنی چه؟</b><p>این‌ها گل یا امتیاز جدول نیستند؛ نشان می‌دهند هر عامل چقدر نمره تیم را بالا یا پایین برده است. مثلاً «+۰٫۲۰» یعنی اثر مثبت و «−۰٫۲۰» یعنی اثر منفی.</p><p>نمره متریکا یک ارزیابی آماری خودکار است و لزوماً نظر قطعی درباره کیفیت واقعی بازیکنان نیست.</p></div>';
+}
 const li=(l,d)=>l&&(l.startsWith('data:image/')||/^https?:\/\//i.test(l)||l.startsWith('./assets/logos/'))?`<img src="${E(l)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:E(l||d);
 const lg=t=>`<span class="lg">${li(t.logo,t.name[0])}</span>`;
 
