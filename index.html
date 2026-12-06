@@ -350,7 +350,7 @@ table:not(.standings){max-width:100%}
 .metric-factor strong{font-family:var(--num);font-size:14px;direction:ltr;unicode-bidi:isolate;white-space:nowrap;padding:3px 8px;border-radius:8px;background:var(--card2)}
 .metric-factor .positive{color:#079b62}.metric-factor .negative{color:var(--live)}.metric-factor .neutral{color:var(--mu)}
 .metric-note{font-size:12px;line-height:1.9}.metric-note b{color:var(--g)}.metric-note p{margin:5px 0}
-</style></head><body>
+.stat{flex:1;min-width:0;background:var(--card2);border-radius:12px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px}.stat strong{font-size:23px;color:var(--g)}.stat small{font-size:11px;color:var(--mu)}</style></head><body>
 <header><div class="logo"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#00985f" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="#0b0f0d"/><path d="M16 9V3M21 12.6l5.6-2M19.1 18.5l3.4 4.8M12.9 18.5l-3.4 4.8M11 12.6l-5.6-2" stroke="#0b0f0d" stroke-width="1.6" fill="none"/></svg></div><b>FOTMOB <span>CLASSIC</span></b><span class="mu" style="margin-right:auto;color:#9ab">فوتموب کلاسیک</span><button id="th" aria-label="theme">◐</button></header>
 <main id="app"></main><div id="modal"></div>
 <div id="splash"><div><svg viewBox="0 0 32 32" width="84" height="84"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#00985f" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="#0b0f0d"/><path d="M16 9V3M21 12.6l5.6-2M19.1 18.5l3.4 4.8M12.9 18.5l-3.4 4.8M11 12.6l-5.6-2" stroke="#0b0f0d" stroke-width="1.6" fill="none"/></svg><div style="font-size:28px;letter-spacing:3px;margin-top:12px;font-weight:700">FOTMOB <span style="color:#00c476">CLASSIC</span></div><div style="font-family:var(--fb);opacity:.7;margin-top:4px">فوتموب کلاسیک</div></div></div>
@@ -373,8 +373,37 @@ let S={teams:[],comps:[],players:[],matches:[],reviews:[],set:{from:'',to:''},lo
 const uid=()=>Math.random().toString(36).slice(2,9),T=id=>S.teams.find(t=>t.id==id)||{name:'؟',logo:'?'},C=id=>S.comps.find(c=>c.id==id)||{name:'—'};
 const adm=()=>sessionStorage.getItem('adm')=='1';
 async function persist(note){if(note){S.log.unshift(toJ(new Date().toISOString())+' — '+note);S.log=S.log.slice(0,50)}try{localStorage.setItem('fc',JSON.stringify(S))}catch(e){alert('حافظه‌ی مرورگر پر شد؛ تصویرهای کمتر یا کوچک‌تر بگذارید.')}if(DB){try{await DB.doc('app/state').set({json:JSON.stringify(S)})}catch(e){mode='local';alert('ذخیره روی سرور ناموفق بود؛ فقط محلی ذخیره شد.')}}render()}
+
+/* Privacy-friendly visitor analytics: random browser ID only; no names, IPs or device fingerprints. */
+let analyticsCache=[],analyticsLoading=false,analyticsLoadedAt=0,analyticsError='';
+function visitorId(){
+ let id=localStorage.getItem('fc_visitor_id');
+ if(!id){id=(crypto.randomUUID?crypto.randomUUID():uid()+'-'+uid()+'-'+Date.now().toString(36));localStorage.setItem('fc_visitor_id',id)}
+ return id;
+}
+async function trackVisit(){
+ if(!DB)return;
+ try{
+  const id=visitorId(),ref=DB.collection('analytics').doc(id),now=new Date().toISOString(),day=now.slice(0,10);
+  const snap=await ref.get(),old=snap&&snap.exists?(snap.data()||{}):{},daily={...(old.dailyViews||{})};
+  daily[day]=(Number(daily[day])||0)+1;
+  await ref.set({firstSeen:old.firstSeen||now,lastSeen:now,views:(Number(old.views)||0)+1,dailyViews:daily});
+ }catch(e){console.warn('FOTMOB analytics unavailable',e)}
+}
+async function loadAnalytics(force=false){
+ if(!DB||analyticsLoading||(!force&&Date.now()-analyticsLoadedAt<30000))return;
+ analyticsLoading=true;analyticsError='';
+ try{
+  const snap=await DB.collection('analytics').get();
+  analyticsCache=(snap&&snap.docs?snap.docs:[]).map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.firstSeen);
+  analyticsLoadedAt=Date.now();
+ }catch(e){analyticsError='خواندن آمار از سرور ممکن نشد؛ دسترسی خواندن مجموعه آمار را بررسی کنید.';console.warn('FOTMOB analytics report unavailable',e)}
+ analyticsLoading=false;
+ if(location.hash==='#admin'&&R.at==='log')render();
+}
+
 try{if(localStorage.getItem('seedv')==SEEDV)S={...S,...JSON.parse(localStorage.getItem('fc')||'{}')};else{S={...S,...SEED};localStorage.setItem('fc',JSON.stringify(S));localStorage.setItem('seedv',SEEDV)}}catch(e){}
-(async()=>{await new Promise(r=>setTimeout(r));let connected=false;try{const c=await claude.use('db');if(c){DB=c;mode='sync';connected=true;c.doc('app/state').onSnapshot(s=>{if(s.exists){try{S={...S,...JSON.parse(s.data().json)}}catch(e){}}render();autoTeamLogos()},()=>{render();autoTeamLogos()})}}catch(e){}if(!connected){render();autoTeamLogos()}})();
+(async()=>{await new Promise(r=>setTimeout(r));let connected=false;try{const c=await claude.use('db');if(c){DB=c;mode='sync';connected=true;c.doc('app/state').onSnapshot(s=>{if(s.exists){try{S={...S,...JSON.parse(s.data().json)}}catch(e){}}render();autoTeamLogos()},()=>{render();autoTeamLogos()});trackVisit()}}catch(e){}if(!connected){render();autoTeamLogos()}})();
 const EM=t=>`<div class="empty"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="currentColor"/></svg><div>${t}</div></div>`;
 const IC=Object.fromEntries(Object.entries({home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',teams:'<path d="M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'}).map(([k,p])=>[k,`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`]));
 let MX={};const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),r2=x=>Math.round(x*100)/100;
@@ -539,14 +568,26 @@ async function login(){const lk=+localStorage.getItem('lk')||0;if(Date.now()<lk)
 function admin(){if(!adm())return`<div class="card"><b>ورود مدیریت</b><input id="code" type="password" inputmode="numeric" placeholder="کد دسترسی" dir="ltr"><button data-act="login">ورود</button></div>`;
 const at=R.at,cnt=k=>FD(S[k].length),tb=['matches','teams','players','comps','reviews','set','log'].map(k=>`<div class="chip ${at==k?'on':''}" data-at="${k}">${NM[k]}</div>`).join('');let b='';
 if(at=='set')b=`<div class="card"><b>بازه نمایش مسابقات (شمسی)</b><label>از</label><input id="sf" value="${E(S.set.from)}" placeholder="۱۴۰۵/۰۳/۰۱" dir="ltr"><label>تا</label><input id="st" value="${E(S.set.to)}" placeholder="۱۴۰۵/۰۳/۰۳" dir="ltr"><button data-act="saveset">ذخیره</button></div><div class="card"><b>پشتیبان‌گیری از اطلاعات</b><p class="mu">همه‌ی تیم‌ها، لیگ‌ها، مسابقات و اخبار این دستگاه.</p><button data-act="export">کپی کردن اطلاعات</button><textarea id="bk" dir="ltr" placeholder="اطلاعات اینجا نمایش داده می‌شود. برای وارد کردن، متن پشتیبان را اینجا بچسبانید."></textarea><button class="s" data-act="import">وارد کردن اطلاعات</button></div>`;
-else if(at=='log')b=`<div class="card">${S.log.map(l=>`<div class="li">${E(l)}</div>`).join('')||'—'}</div>`;
+else if(at=='log'){
+ if(DB&&!analyticsLoading&&Date.now()-analyticsLoadedAt>=30000)loadAnalytics();
+ const total=analyticsCache.reduce((n,x)=>n+(Number(x.views)||0),0),daily={};
+ analyticsCache.forEach(x=>Object.entries(x.dailyViews||{}).forEach(([d,n])=>daily[d]=(daily[d]||0)+(Number(n)||0)));
+ const days=Object.entries(daily).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,10);
+ const users=[...analyticsCache].sort((a,b)=>String(b.lastSeen||'').localeCompare(String(a.lastSeen||'')));
+ b=`<div class="card"><b>آمار بازدید FOTMOB CLASSIC</b><div class="row" style="gap:10px;margin:12px 0"><div class="stat"><strong>${FD(total)}</strong><small>بازدید ثبت‌شده</small></div><div class="stat"><strong>${FD(analyticsCache.length)}</strong><small>کاربر یکتا*</small></div></div><div class="mu">شروع شمارش: از زمان انتشار سیستم آمار · آخرین بروزرسانی: ${FD(new Date().toLocaleString('fa-IR'))}</div><div class="mu" style="margin-top:8px">* هر مرورگر یا دستگاه یک کاربر یکتا محسوب می‌شود؛ یک نفر با دو دستگاه ممکن است دو بار شمرده شود.</div></div>
+ <div class="card"><b>بازدیدهای روزانه</b>${days.map(([d,n])=>`<div class="li"><span dir="ltr">${E(d)}</span><b>${FD(n)} بازدید</b></div>`).join('')||'<div class="mu">هنوز بازدیدی ثبت نشده است.</div>'}</div>
+ <div class="card"><b>آخرین کاربران واردشده</b>${users.slice(0,30).map((x,i)=>`<div class="li"><span>کاربر ${FD(i+1)}<small class="mu" style="display:block">اولین ورود: ${E(x.firstSeen||'—')}</small><small class="mu" style="display:block">آخرین ورود: ${E(x.lastSeen||'—')}</small></span><b>${FD(Number(x.views)||0)} بازدید</b></div>`).join('')||'<div class="mu">هنوز کاربری ثبت نشده است.</div>'}</div>
+ ${analyticsLoading?'<div class="card mu">در حال دریافت آمار…</div>':''}${analyticsError?`<div class="card mu">${E(analyticsError)}</div>`:''}
+ <div class="card"><b>گزارش فعالیت مدیریت</b>${S.log.map(l=>`<div class="li">${E(l)}</div>`).join('')||'<div class="mu">فعالیتی ثبت نشده است.</div>'}</div>
+ <div class="mu">آمار قبل از فعال‌شدن این سیستم در دسترس نیست و به‌صورت تخمینی یا ساختگی اضافه نشده است.</div>`;
+}
 else b=`<button data-new="${at}">＋ افزودن</button><div class="card">${S[at].map(x=>`<div class="li" data-edit="${at}:${x.id}"><span>${E(title(at,x))}</span><span class="mu">ویرایش ›</span></div>`).join('')||'<span class="mu">موردی نیست</span>'}</div>`;
 return`<div class="card"><b>داشبورد</b><div class="row mu" style="margin-top:6px"><div>مسابقات ${cnt('matches')}</div><div>تیم‌ها ${cnt('teams')}</div><div>بازیکنان ${cnt('players')}</div><div>رقابت‌ها ${cnt('comps')}</div></div><div class="mu">زنده: ${FD(S.matches.filter(live).length)} · آینده: ${FD(S.matches.filter(m=>m.status==ST[0]).length)}</div></div><div class="chips">${tb}</div>${b}<button class="s" data-act="logout">خروج از پنل</button>`}
 /* router */
 function render(){try{MX=calcMX()}catch(e){MX={}}const h=location.hash.slice(1)||'home',[p,id]=[h.split('-')[0],h.slice(h.indexOf('-')+1)];const map={m:()=>pages.match(id),t:()=>pages.team(id),home:pages.home,leagues:pages.leagues,teams:pages.teams,news:pages.news,me:pages.me,admin};const a=document.activeElement?.id;let fn=map[p]||pages.home;try{$('#app').innerHTML=fn()}catch(e){$('#app').innerHTML='<div class="card">خطایی رخ داد. دوباره تلاش کنید.</div>'}
 $('#nav').innerHTML=[['home',IC.home,'خانه'],['leagues',IC.trophy,'لیگ‌ها'],['teams',IC.teams,'تیم‌ها'],['news',IC.news,'اخبار'],['me',IC.me,'پروفایل']].map(([k,i,l])=>`<a href="#${k}" class="${p==k||(k=='me'&&p=='admin')||(k=='home'&&p=='m')||(k=='teams'&&p=='t')?'on':''}">${i}${l}</a>`).join('');if(a){const e=document.getElementById(a);if(e&&e.focus){e.focus();try{e.setSelectionRange(1e4,1e4)}catch(x){}}}}
 document.documentElement.dataset.theme=localStorage.getItem('th')||'';window.ent=()=>{const a=$('#app');a.classList.remove('ent');void a.offsetWidth;a.classList.add('ent')};ent();
-addEventListener('hashchange',()=>{R.tab='ov';ent();render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{R.tab='ov';ent();render();if(DB)trackVisit();scrollTo(0,0)});
 document.addEventListener('click',e=>{const g=s=>e.target.closest(s);let x;
 if(g('#th')){const c=document.documentElement,n=(c.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))=='dark'?'light':'dark';c.dataset.theme=n;localStorage.setItem('th',n);return}
 if(x=g('[data-d]')){R.d=R.d==x.dataset.d?null:x.dataset.d;R.q='';return render()}
