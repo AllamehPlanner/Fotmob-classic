@@ -302,6 +302,33 @@ button:active,.chip:active,.dd:active{transform:scale(.98)}
 td .lg{vertical-align:middle}table{min-width:520px}.lg img{object-fit:contain;background:#fff;border-radius:50%;padding:2px}.tl{background:#fff;padding:6px}
 @media(max-width:420px){.mx{font-size:13px;min-width:49px}.sc{font-size:23px}table{font-size:11px}}
 
+
+/* Responsive layout hardening: keep wide data tables inside their own scroll area. */
+html,body{width:100%;max-width:100%;overflow-x:hidden}
+body{min-width:0}
+main#app,.card,.hero,.hls,.hl{min-width:0;max-width:100%}
+.table-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;direction:rtl;border:1px solid var(--ln);border-radius:12px;scrollbar-width:thin;scrollbar-color:var(--g) var(--ln)}
+.table-wrap:focus-visible{outline:3px solid var(--g);outline-offset:2px}
+table.standings{width:max-content;min-width:720px;max-width:none;table-layout:auto;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap;direction:rtl}
+.standings th,.standings td{padding:10px 8px;min-width:38px;text-align:center;vertical-align:middle}
+.standings th:nth-child(2),.standings td:nth-child(2){min-width:132px;text-align:right}
+.standings th:first-child,.standings td:first-child{position:sticky;right:0;z-index:2;background:var(--card);min-width:38px}
+.standings th:nth-child(2),.standings td:nth-child(2){position:sticky;right:38px;z-index:2;background:var(--card)}
+.standings th:first-child,.standings th:nth-child(2){background:var(--card2)}
+.standings tr:hover td{background:color-mix(in srgb,var(--g) 8%,var(--card))}
+.standings tr:hover td:first-child,.standings tr:hover td:nth-child(2){background:var(--card2)}
+table:not(.standings){max-width:100%}
+.card{overflow:hidden}
+@media(max-width:420px){
+ .table-wrap{margin-inline:-2px;width:calc(100% + 4px)}
+ table.standings{min-width:700px;font-size:12px}
+ .standings th,.standings td{padding:9px 7px}
+ .standings th:nth-child(2),.standings td:nth-child(2){min-width:124px}
+ .hero .k{min-width:0}
+ .hero .k div{min-width:0}
+ .hls{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hl{min-width:0;overflow-wrap:anywhere}
+}
 </style></head><body>
 <header><div class="logo"><svg viewBox="0 0 32 32" width="32" height="32"><circle cx="16" cy="16" r="15" fill="#fff" stroke="#00985f" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="#0b0f0d"/><path d="M16 9V3M21 12.6l5.6-2M19.1 18.5l3.4 4.8M12.9 18.5l-3.4 4.8M11 12.6l-5.6-2" stroke="#0b0f0d" stroke-width="1.6" fill="none"/></svg></div><b>FOTMOB <span>CLASSIC</span></b><span class="mu" style="margin-right:auto;color:#9ab">فوتموب کلاسیک</span><button id="th" aria-label="theme">◐</button></header>
 <main id="app"></main><div id="modal"></div>
@@ -426,7 +453,7 @@ if(R.tab=='stt')body='<div class="card">'+SK.map(([k,l])=>{const[h,a]=String(m['
 if(R.tab=='ev')body='<div class="card">'+(String(m.evs||'').split('\n').filter(x=>x.trim()).map(l=>{const[mi,ty,tm,pl]=l.split(',').map(x=>x.trim());return`<div class="li"><span>${FD(mi)}′ ${EI[ty]||''} ${E(ty)}</span><span>${E(pl||'')} <span class="mu">(${E(T(tm=='a'?m.away:m.home).name)})</span></span></div>`}).join('')||'<div class="mu">رویدادی ثبت نشده.</div>')+'</div>';
 if(R.tab=='rv')body=S.reviews.filter(r=>r.match==m.id&&r.pub!='draft').sort((a,b)=>(+a.order||0)-(+b.order||0)).map(rv).join('')||'<div class="card mu">هنوز Review ثبت نشده.</div>';
 return`<div class="hero"><div style="text-align:center;font-size:12px;opacity:.9;margin-bottom:8px">🏆 ${E(C(m.comp).name)}${m.venue?' · '+E(m.venue):''}</div>${mrow(m).replace('data-go','data-x')}${mxh(m)}</div><div class="tabs">${tabs}</div>${body}<button class="s" data-go="home">بازگشت</button>`},
-leagues(){return S.comps.filter(c=>c.status!='inactive').map(c=>`<div class="card"><div class="li"><b style="display:flex;align-items:center;gap:6px"><span class="lg">${li(c.logo,'🏆')}</span>${E(c.name)}</b><span class="mu">${E(c.country||'')} · ${E(c.season||'')}</span></div><table><tr><th>#</th><th>تیم</th><th>ب</th><th>برد</th><th>مس</th><th>با</th><th>گل‌زده</th><th>گل‌خورده</th><th>تف</th><th>امتیاز</th><th>M</th></tr>${stand(c).map((x,i)=>`<tr data-go="t-${x.t}"><td>${FD(i+1)}</td><td style="white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${lg(T(x.t))}${E(T(x.t).name)}</span></td><td>${FD(x.p)}</td><td>${FD(x.w)}</td><td>${FD(x.d)}</td><td>${FD(x.l)}</td><td>${FD(x.gf)}</td><td>${FD(x.ga)}</td><td style="direction:ltr">${FD(x.gd)}</td><td><b>${FD(x.pts)}</b></td><td>${tAvg(x.t)==null?'—':mx(tAvg(x.t))}</td></tr>`).join('')}</table></div>`).join('')||EM('رقابتی ثبت نشده است')},
+leagues(){return S.comps.filter(c=>c.status!='inactive').map(c=>`<div class="card"><div class="li"><b style="display:flex;align-items:center;gap:6px"><span class="lg">${li(c.logo,'🏆')}</span>${E(c.name)}</b><span class="mu">${E(c.country||'')} · ${E(c.season||'')}</span></div><div class="table-wrap" role="region" aria-label="جدول رده‌بندی" tabindex="0"><table class="standings"><tr><th>#</th><th>تیم</th><th>ب</th><th>برد</th><th>مس</th><th>با</th><th>گل‌زده</th><th>گل‌خورده</th><th>تف</th><th>امتیاز</th><th>M</th></tr>${stand(c).map((x,i)=>`<tr data-go="t-${x.t}"><td>${FD(i+1)}</td><td style="white-space:nowrap"><span style="display:inline-flex;align-items:center;gap:6px">${lg(T(x.t))}${E(T(x.t).name)}</span></td><td>${FD(x.p)}</td><td>${FD(x.w)}</td><td>${FD(x.d)}</td><td>${FD(x.l)}</td><td>${FD(x.gf)}</td><td>${FD(x.ga)}</td><td style="direction:ltr">${FD(x.gd)}</td><td><b>${FD(x.pts)}</b></td><td>${tAvg(x.t)==null?'—':mx(tAvg(x.t))}</td></tr>`).join('')}</table></div></div>`).join('')||EM('رقابتی ثبت نشده است')},
 teams(){return S.teams.map(t=>`<div class="card li" data-go="t-${t.id}">${lg(t)}<span style="flex:1">${E(t.name)}<br><span class="mu">${E(t.country||'')} ${E(t.city||'')}</span></span></div>`).join('')||EM('تیمی ثبت نشده است')},
 team(id){const t=S.teams.find(x=>x.id==id);if(!t)return'';const fv=JSON.parse(localStorage.getItem('fav')||'[]'),on=fv.includes(id),ms=S.matches.filter(m=>m.home==id||m.away==id).sort((a,b)=>a.start>b.start?1:-1);return`<div class="hero" style="text-align:center"><div style="font-size:60px;line-height:1.1">${t.logo&&(t.logo.startsWith('data:image/')||/^https?:\/\//i.test(t.logo)||t.logo.startsWith('./assets/logos/'))?`<img class="tl" src="${E(t.logo)}" alt="" loading="lazy" decoding="async">`:E(t.logo||t.name[0])}</div>${t.logoSource=='Local assets'?'<div class="mu" style="font-size:10px;margin-top:5px">نشان ذخیره‌شده در برنامه</div>':''}<h2 style="margin:4px 0 0;font-size:26px">${E(t.name)}</h2><div style="opacity:.85;font-size:12px">${E(t.country||'')} ${E(t.city||'')}</div></div><div class="card">${[['کشور',t.country],['شهر',t.city],['ورزشگاه',t.stadium],['سرمربی',t.coach]].map(([k,v])=>`<div class="li"><span class="mu">${k}</span>${E(v||'—')}</div>`).join('')}<button data-fav="${id}">${on?'★ حذف از محبوب‌ها':'☆ افزودن به محبوب‌ها'}</button></div>${tmx(id)}<h3>بازیکنان</h3><div class="card">${S.players.filter(p=>p.team==id).map(p=>`<div class="li"><span style="display:flex;align-items:center;gap:6px"><span class="lg" style="width:24px;height:24px">${li(p.photo,'👤')}</span>${E(p.num||'')} ${E(p.name)}</span><span class="mu">${E(p.pos||'')} · ${E(p.nat||'')} · ${E(p.height||'')}cm ${E(p.birth||'')}</span></div>`).join('')||'<span class="mu">بازیکنی ثبت نشده</span>'}</div><h3>مسابقات</h3><div class="card">${ms.map(mrow2).join('')||'<span class="mu">—</span>'}</div>`},
 news(){const L=S.reviews.filter(r=>r.pub!='draft').sort((a,b)=>a.at<b.at?1:-1);return L.map(rv).join('')||EM('خبری منتشر نشده است')},
